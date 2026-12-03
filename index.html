@@ -431,7 +431,7 @@ const ACH_COINS={bronze:25,silver:75,gold:200,platinum:500,secret:300};
 const TIERLBL={bronze:'I',silver:'II',gold:'III',platinum:'IV',secret:'?'};
 
 /* ============ SPIEL-DATEN ============ */
-const HW=1200,HH=900,GRACE=3000;
+const HW=620,HH=370,GRACE=3000;
 const EN={
  drone:{r:10,h:18,hp:l=>30+5*l,sp:()=>rnd(1.5,2),col:'#ef4444',top:'',w:l=>Math.max(5,100-(l-1)*18)},
  speedster:{r:8,h:14,hp:l=>20+3*l,sp:()=>2.8,col:'#ec4899',top:'',w:l=>l>=2?Math.min(45,(l-1)*12):0},
@@ -698,9 +698,8 @@ function update(ms){
   const m=Math.hypot(ix,iy);
   if(m>.05){const f=Math.min(1,m),mx=ix/m*P.sp*dt*f,my=iy/m*P.sp*dt*f;P.x+=mx;P.y+=my;P.tr+=dt;if(tut_)tut.moved+=Math.hypot(mx,my);
     const tr=eqItem('trail');if(tr.key!=='none'&&P.tr>2){P.tr=0;part(P.x,P.y,3,rnd(-.3,.3),rnd(-.3,.3),.6,34,tr.col==='rainbow'?hue(TT):tr.col,rnd(3,6),.02)}}
-  P.x=clamp(P.x,-HW+P.r,HW-P.r);P.y=clamp(P.y,-HH+P.r,HH-P.r);push(P,OB);
+  if(P.x>HW)P.x-=2*HW;else if(P.x<-HW)P.x+=2*HW;if(P.y>HH)P.y-=2*HH;else if(P.y<-HH)P.y+=2*HH;push(P,OB);
   const skFx=eqItem('skin').fx;if(skFx==='sparks'&&Math.random()<.12*dt)part(P.x+rnd(-8,8),P.y+rnd(-5,5),rnd(8,24),0,0,.8,24,eqItem('skin').col,2.5,.02);
-  cam.x+=(P.x-cam.x)*Math.min(1,.14*dt);cam.y+=(P.y-cam.y)*Math.min(1,.14*dt);
   if(shake>.1)shake*=Math.pow(.9,dt);else shake=0;
   // Regeneration
   if(P.regen>0&&T-lastRegen>2000){lastRegen=T;if(P.hp<P.max){const h=Math.min(P.max-P.hp,P.regen);P.hp+=h;txt(P.x,P.y,'+'+h,'#86b57f')}}
@@ -918,9 +917,9 @@ const SKINK={default:'panels',amber:'stripes',crimson:'hazard',emerald:'hex',voi
   const gt=new THREE.CanvasTexture(cn);gt.encoding=THREE.sRGBEncoding;gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(HW*2/80,HH*2/80);gt.anisotropy=8;
   const gm=new THREE.Mesh(new THREE.PlaneGeometry(HW*2,HH*2),new THREE.MeshStandardMaterial({map:gt,roughness:.85,metalness:.05}));
   gm.rotation.x=-Math.PI/2;gm.receiveShadow=true;scene.add(gm);
-  const wm=new THREE.MeshStandardMaterial({color:0x1a2150,roughness:.5,metalness:.3,emissive:0x00c8e0,emissiveIntensity:.35});
+  const wm=new THREE.MeshStandardMaterial({color:0x1a2150,roughness:.5,metalness:.3,emissive:0x00c8e0,emissiveIntensity:1.1});
   for(const[w,h,x,z]of[[HW*2+80,40,0,-HH-20],[HW*2+80,40,0,HH+20],[40,HH*2,-HW-20,0],[40,HH*2,HW+20,0]]){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(w,44,h),wm);m.position.set(x,22,z);m.castShadow=m.receiveShadow=true;scene.add(m)}
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w>h?w:6,3,w>h?6:h),wm);m.position.set(x?Math.sign(x)*(HW-3):0,1.5,z?Math.sign(z)*(HH-3):0);scene.add(m)}
 }
 const SPH=new THREE.SphereGeometry(1,40,28),Q0=new THREE.Euler(0,0,Math.PI/2);
 for(const o of OB){
@@ -1068,7 +1067,7 @@ function resize(){
   DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
   GLR.setPixelRatio(DPR*(isMobile?.85:1));GLR.setSize(W,H,false);
   ov.width=W*DPR;ov.height=H*DPR;oc.setTransform(DPR,0,0,DPR,0,0);
-  camera.aspect=W/H;viewH=Math.max(580,450/(W/H));camera.updateProjectionMatrix();
+  camera.aspect=W/H;viewH=Math.max(HH*2.12,HW*2.12/(W/H));camera.updateProjectionMatrix();
   ptU.value=H*GLR.getPixelRatio()/(2*TANH);
   vig=oc.createRadialGradient(W/2,H/2,Math.min(W,H)*.4,W/2,H/2,Math.max(W,H)*.78);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(2,2,8,.55)');
 }
@@ -1119,7 +1118,7 @@ let lastF=performance.now();
 function frame(now){
   requestAnimationFrame(frame);const ms=Math.min(now-lastF,50);lastF=now;TT=now;
   if((mode==='run'||mode==='tut')&&!paused){for(let i=CH?CH.speed:1;i>0;i--)update(ms)}
-  else if(mode==='menu'){cam.x=Math.cos(now/7000)*380;cam.y=Math.sin(now/5000)*260;shake=0}
+  else if(mode==='menu'){cam.x=0;cam.y=0;shake=0}
   render();
 }
 
