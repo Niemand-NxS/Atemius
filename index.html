@@ -1089,7 +1089,7 @@ function resize(){
   DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
   GLR.setPixelRatio(DPR*(isMobile?.85:1));GLR.setSize(W,H,false);
   ov.width=W*DPR;ov.height=H*DPR;oc.setTransform(DPR,0,0,DPR,0,0);
-  camera.aspect=W/H;if(fitArena(W/H)||!worldG)buildWorld();viewH=HH*2;camera.updateProjectionMatrix();
+  camera.aspect=W/H;if(fitArena(W/H)||!worldG)buildWorld();viewH=HH*2*(location.hash==='#debug'&&window.__zoom||1);camera.updateProjectionMatrix();
   ptU.value=H*GLR.getPixelRatio()/(2*TANH);
   vig=oc.createRadialGradient(W/2,H/2,Math.min(W,H)*.4,W/2,H/2,Math.max(W,H)*.78);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(2,2,8,.55)');
 }
@@ -1433,7 +1433,7 @@ resize();newRun();applyLang();AU.vol();
 if(Net.user())Net.sync(Net.user()).then(d=>onSession(d)).catch(()=>{});
 requestAnimationFrame(frame);
 setTimeout(()=>{$('intro').style.opacity=0;setTimeout(()=>$('intro').remove(),520);show('sStart');$('corner').classList.remove('hide')},1100);
-if(location.hash==='#debug')window.__dbg={Net,get CH(){return CH},get E(){return E},get P(){return P},get run(){return run},get mode(){return mode},addXp,spawnAt,startRun,startTut,D,mkBoss,spawnBoss,get paused(){return paused},get ACID(){return ACID},get GM(){return GM},get EP(){return EP},get T(){return T}};
+if(location.hash==='#debug')window.__dbg={Net,get CH(){return CH},get E(){return E},get P(){return P},get run(){return run},get mode(){return mode},addXp,spawnAt,startRun,startTut,D,mkBoss,spawnBoss,get paused(){return paused},get ACID(){return ACID},get GM(){return GM},get EP(){return EP},get T(){return T},mkEnemy,get B(){return B},chosen,get BEAMS(){return BEAMS},setPause(v){paused=v},resize};
 
 </script>
 </body>
