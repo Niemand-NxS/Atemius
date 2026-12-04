@@ -1100,7 +1100,7 @@ function proj(x,y,h){_v.set(x,h,y).project(camera);return[(_v.x+1)/2*W,(1-_v.y)/
 function render(){
   frameId++;
   const ch=viewH/(2*TANH),sx=shake?rnd(-shake,shake)*.8:0,sz=shake?rnd(-shake,shake)*.8:0;
-  camera.position.set(cam.x+sx,ch,cam.y+sz);camera.updateMatrixWorld();
+  const tl=location.hash==='#debug'&&window.__tilt||0;camera.rotation.x=-Math.PI/2+tl;camera.position.set(cam.x+sx,ch*Math.cos(tl),cam.y+sz+ch*Math.sin(tl));camera.updateMatrixWorld();
   sun.position.set(cam.x-260,1400,cam.y+170);sun.target.position.set(cam.x,0,cam.y);sun.target.updateMatrixWorld();
   if(!playerG)buildPlayer();
   updPlayer();
