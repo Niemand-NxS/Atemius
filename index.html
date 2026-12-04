@@ -243,7 +243,9 @@ select.inp{width:100%}
   <div class="tabs" id="setTabs"></div>
   <div id="setAudio"><div class="sl"><span id="lMus"></span><input type="range" id="rMus" min="0" max="100"><span id="vMus"></span></div>
     <div class="sl"><span id="lSfx"></span><input type="range" id="rSfx" min="0" max="100"><span id="vSfx"></span></div>
-    <div class="row" style="margin-top:12px"><span style="font-weight:700" id="lLang"></span><button class="btn sm" id="bLang"></button></div><div class="row" style="margin-top:12px"><button class="btn sm" id="bTutS"></button></div></div>
+    <div class="row" style="margin-top:12px"><span style="font-weight:700" id="lLang"></span><button class="btn sm" id="bLang"></button></div><div class="row" style="margin-top:12px"><span style="font-weight:700" id="lShPos"></span><button class="btn sm" id="bShPos"></button></div>
+    <div class="sl"><span id="lShSize"></span><input type="range" id="rShSize" min="56" max="120"><span id="vShSize"></span></div>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="bTutS"></button></div></div>
   <div id="setKeys" class="hide"><div class="keys" id="keyList"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="keyReset"></button></div></div>
 </div></div>
 
@@ -287,7 +289,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const LS='atemius_v14';
 const defData=()=>({coins:0,owned:{skin_default:1,trail_none:1,accessory_none:1},eq:{skin:'default',trail:'none',accessory:'none'},
   ach:{},st:{runs:0,kills:0,levels:0,bosses:0,best:0,bestKills:0},pAt:0,adm:{speed:1,startLvl:1,spawn:1200,invul:false,insta:false,perks:{max:100,dmg:25,sp:3.5,rate:450,count:1,bs:7,mag:60,pierce:1,rico:0,regen:0,shCd:12000,shPulse:0}},daily:{last:0,streak:0},tutDone:0,
-  set:{mus:.5,sfx:.8,lang:(navigator.language||'de').startsWith('de')?'de':'en',keys:{up:'w',down:'s',left:'a',right:'d',shield:'x'}}});
+  set:{mus:.5,sfx:.8,lang:(navigator.language||'de').startsWith('de')?'de':'en',shPos:0,shSize:78,keys:{up:'w',down:'s',left:'a',right:'d',shield:'x'}}});
 function loadData(){
   const d=defData();
   try{
@@ -329,7 +331,7 @@ const TX={
  u_prc:['Durchschlag','Pierce'],u_prcD:['Schüsse durchdringen +1 Gegner','Shots pierce +1 enemy'],u_ric:['Abpraller','Ricochet'],u_ricD:['Schüsse springen +1× weiter','Shots bounce +1×'],
  s_hp:['Max-HP','Max HP'],s_dmg:['Schaden','Damage'],s_spd:['Tempo','Speed'],s_rate:['Pause','Delay'],s_shot:['Schüsse','Shots'],s_prc:['Durchschlag','Pierce'],s_ric:['Abpraller','Ricochet'],s_mag:['Magnet','Magnet'],s_reg:['Regen','Regen'],s_sh:['Schild CD','Shield CD'],
  hintMove:['WASD / Pfeile / Ziehen','WASD / arrows / drag'],
- admin:['Admin','Admin'],adm_rules:['Regeln','Rules'],adm_perks:['Start-Perks','Start perks'],adm_players:['Spieler','Players'],adm_dev:['Dev','Dev'],
+ admin:['Admin','Admin'],shPos:['Schild-Button','Shield button'],shSize:['Button-Größe','Button size'],pos0:['Unten rechts','Bottom right'],pos1:['Unten links','Bottom left'],pos2:['Mitte rechts','Middle right'],pos3:['Mitte links','Middle left'],pos4:['Oben rechts','Top right'],pos5:['Oben links','Top left'],adm_rules:['Regeln','Rules'],adm_perks:['Start-Perks','Start perks'],adm_players:['Spieler','Players'],adm_dev:['Dev','Dev'],
  adm_speed:['Spielgeschwindigkeit','Game speed'],adm_lvl:['Start-Level','Start level'],adm_spawn:['Spawn-Rate (ms)','Spawn rate (ms)'],adm_invul:['Unverwundbar','Invulnerable'],adm_insta:['Insta-Kill','Insta-kill'],
  adm_bs:['Schussgeschw.','Bullet speed'],adm_reset:['Zurücksetzen','Reset'],adm_qa:['Sofort-Aktionen (laufende Runde)','Instant actions (current run)'],
  qa_boss:['Boss rufen','Summon boss'],qa_kill:['Alle töten','Kill all'],qa_lvl:['Level-Up','Level up'],qa_heal:['Heilen','Heal'],
@@ -1158,7 +1160,7 @@ function toast(a,b){const d=document.createElement('div');d.className='toast';d.
 const MAP={bPlay:'play',bTut:'tut',bTutS:'tut',cAch:'ach',bShop:'shop',pTitle:'paused',pResume:'resume',pSet:'set',pQuit:'quit',uTitle:'upT',uSub:'upS',oTitle:'over',oT1:'time',oT2:'kills',oT3:'level',oAgain:'again',oMenu:'menu',sTitle:'set',lMus:'music',lSfx:'sfx',lLang:'language',keyReset:'reset',shTitle:'shop',aTitle:'ach',cTitle:'acc',cSub:'accSub',lUser:'user',lPass:'pass',cLogin:'login',cReg:'reg',cOut:'logout',lBestT:'bestT',lBestK:'bestK',lFr:'friends',cAdd:'addF',tLvl:'lvl',tKills:'kills',tutSkip:'skip'};
 function applyLang(){
   for(const id in MAP)$(id).textContent=t(MAP[id]);
-  $('shBtn').firstElementChild.textContent=t('shield');$('bLang').textContent=S.lang.toUpperCase();$('iFriend').placeholder=t('user');
+  $('shBtn').firstElementChild.textContent=t('shield');$('bLang').textContent=S.lang.toUpperCase();applyShBtn();$('iFriend').placeholder=t('user');
   document.documentElement.lang=S.lang;refreshMenuStats();renderSetTabs();renderKeys();refreshCorner();
   $('vMus').textContent=Math.round(S.mus*100);$('vSfx').textContent=Math.round(S.sfx*100);$('rMus').value=S.mus*100;$('rSfx').value=S.sfx*100;
 }
@@ -1283,6 +1285,16 @@ $('shBtn').addEventListener('pointerdown',e=>{e.preventDefault();AU.init();shiel
 $('rMus').oninput=e=>{S.mus=e.target.value/100;$('vMus').textContent=e.target.value;AU.vol()};
 $('rSfx').oninput=e=>{S.sfx=e.target.value/100;$('vSfx').textContent=e.target.value;AU.vol()};
 $('rSfx').onchange=()=>AU.sfx('laser');
+function applyShBtn(){
+  const b=$('shBtn'),i=S.shPos|0,sz=S.shSize||78,s=b.style,m='max(16px,env(safe-area-inset-',v=i>>1,right=i%2===0;
+  s.width=s.height=sz+'px';s.left=s.right=s.top=s.bottom='auto';
+  s[right?'right':'left']=m+(right?'right':'left')+'))';
+  if(v===0)s.bottom='max(18px,env(safe-area-inset-bottom))';else if(v===1){s.top='50%';s.marginTop=-sz/2+'px'}else s.top='76px';
+  if(v!==1)s.marginTop='0';
+  $('lShPos').textContent=t('shPos');$('bShPos').textContent=t('pos'+i);$('lShSize').textContent=t('shSize');$('rShSize').value=sz;$('vShSize').textContent=sz;
+}
+$('bShPos').onclick=()=>{S.shPos=((S.shPos|0)+1)%6;AU.sfx('click');applyShBtn();save()};
+$('rShSize').oninput=e=>{S.shSize=+e.target.value;applyShBtn();save()};
 $('bLang').onclick=()=>{S.lang=S.lang==='de'?'en':'de';AU.sfx('click');applyLang();save()};
 $('setTabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){setTab=b.dataset.t;AU.sfx('click');renderSetTabs()}};
 $('keyList').onclick=e=>{const k=e.target.closest('[data-a]');if(k){waitKey=k.dataset.a;AU.sfx('click');renderKeys()}};
