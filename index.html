@@ -1051,14 +1051,28 @@ class Sync{
 }
 const flat=(geo)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;return m};
 const ENS=new Sync(mkEnemyMesh,null,m=>m.userData.mat.dispose());
-const BUL=new Sync(()=>{const m=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xa8f0ff}));m.scale.setScalar(4);m.castShadow=true;return m},null,m=>BUL.free.push(m));
-const EPS=new Sync(()=>{const m=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xfb923c}));m.castShadow=true;return m},(m,o)=>m.scale.setScalar(o.r+1),m=>EPS.free.push(m));
-const GEMS=new Sync(o=>{const m=new THREE.Mesh(SPH,new THREE.MeshStandardMaterial({color:o.big?0xef4444:0x22d3ee,emissive:o.big?0xef4444:0x22d3ee,emissiveIntensity:.35,roughness:.25,metalness:.3}));m.scale.setScalar(o.big?9:5.5);m.castShadow=true;return m},null,m=>m.material.dispose());
-const ACD=new Sync(()=>{const m=flat(new THREE.CircleGeometry(1,24));m.material.color.set(0x84cc16);m.position.y=.5;return m},null,m=>ACD.free.push(m));
+/* Geschosse: gestreckter Kopf + Leuchtschweif, zeigen in Flugrichtung */
+const TAILG=new THREE.ConeGeometry(.8,1,10);
+function mkBolt(head,tail){
+  const g=new THREE.Group(),h=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:head}));h.scale.set(1.7,1,1);
+  const co=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xffffff}));co.scale.set(1.1,.55,.55);co.position.x=.25;
+  const t=new THREE.Mesh(TAILG,new THREE.MeshBasicMaterial({color:tail,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));t.rotation.z=Math.PI/2;t.scale.set(1,6,1);t.position.x=-4.2;
+  g.add(t,h,co);return g}
+const BUL=new Sync(()=>{const m=mkBolt(0xa8f0ff,0x2bbcff);m.scale.setScalar(4);return m},null,m=>BUL.free.push(m));
+const EPS=new Sync(()=>mkBolt(0xff9a3c,0xff5a12),(m,o)=>m.scale.setScalar(o.r+1),m=>EPS.free.push(m));
+/* XP-Kristalle */
+const OCT=new THREE.OctahedronGeometry(1,0),GMAT_S=new THREE.MeshStandardMaterial({color:0x06b6d4,emissive:0x0369a1,emissiveIntensity:.5,roughness:.35,metalness:.35,flatShading:true}),GMAT_B=new THREE.MeshStandardMaterial({color:0xe11d48,emissive:0x9f1239,emissiveIntensity:.5,roughness:.35,metalness:.35,flatShading:true});
+const GEMS=new Sync(o=>{const m=new THREE.Mesh(OCT,o.big?GMAT_B:GMAT_S);const s=o.big?11:7.5;m.scale.set(s*.72,s*1.25,s*.72);m.castShadow=true;return m},null,null);
+/* Säure: flüssige, glänzende Lache mit Glanzlicht */
+const BLOB=[0,1,2].map(k=>{const g=new THREE.CircleGeometry(1,32),p=g.attributes.position;
+  for(let i=1;i<p.count;i++){const x=p.getX(i),y=p.getY(i),a=Math.atan2(y,x),r=1+.16*Math.sin(a*3+k*2)+.1*Math.sin(a*5+k*4)+.06*Math.sin(a*8+k);p.setXY(i,x*r,y*r)}return g});
+const ACM1=new THREE.MeshBasicMaterial({color:0x35b012,transparent:true,opacity:.92,depthWrite:false}),ACM0=new THREE.MeshBasicMaterial({color:0x14610a,transparent:true,opacity:.95,depthWrite:false}),ACM2=new THREE.MeshBasicMaterial({color:0xa5ff4a,transparent:true,opacity:.4,depthWrite:false});
+const ACD=new Sync(o=>{const g=new THREE.Group(),k=Math.abs(Math.floor(o.x*7+o.y*3))%3,r=new THREE.Mesh(BLOB[k],ACM0),a=new THREE.Mesh(BLOB[k],ACM1),b=new THREE.Mesh(BLOB[(k+1)%3],ACM2);
+  r.rotation.x=a.rotation.x=b.rotation.x=-Math.PI/2;r.position.y=.4;r.scale.setScalar(1.14);a.position.y=.5;b.position.set(-.28,.8,-.2);b.scale.setScalar(.3);g.add(r,a,b);g.rotation.y=o.x;return g},null,m=>ACD.free.push(m));
 const RNG=new Sync(()=>{const m=flat(new THREE.RingGeometry(.92,1,56));m.position.y=.7;return m},null,m=>RNG.free.push(m));
 const FZR=new Sync(()=>{const m=flat(new THREE.RingGeometry(.94,1,56));m.position.y=.9;return m},null,m=>FZR.free.push(m));
 const WRN=new Sync(()=>{const m=flat(new THREE.PlaneGeometry(1,1));m.material.color.set(0xf97316);m.position.y=.6;return m},null,m=>WRN.free.push(m));
-const BMS=new Sync(()=>{const g=new THREE.Group(),a=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xf97316,transparent:true})),b=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xfff4e0,transparent:true}));g.add(a,b);g.userData.a=a;g.userData.b=b;return g},null,m=>BMS.free.push(m));
+const BMS=new Sync(()=>{const g=new THREE.Group(),a=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xf97316,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})),b=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xfff4e0,transparent:true,depthWrite:false}));g.add(a,b);g.userData.a=a;g.userData.b=b;return g},null,m=>BMS.free.push(m));
 const fzList=[],wrList=[];
 
 /* ---- Partikel (GPU-Punkte) ---- */
@@ -1091,15 +1105,15 @@ function render(){
   if(!playerG)buildPlayer();
   updPlayer();
   ENS.run(E,updEnemy);
-  BUL.run(B,(m,b)=>m.position.set(b.x,18,b.y));
-  EPS.run(EP,(m,p)=>m.position.set(p.x,14,p.y));
-  GEMS.run(GM,(m,g)=>m.position.set(g.x,g.big?9:6+Math.sin(TT/220+g.x)*2.5+3,g.y));
-  ACD.run(ACID,(m,a)=>{m.scale.set(a.r,a.r,1);m.position.x=a.x;m.position.z=a.y;m.material.opacity=.45*clamp((a.until-T)/700,0,1)});
+  BUL.run(B,(m,b)=>{m.position.set(b.x,18,b.y);m.rotation.y=-Math.atan2(b.vy,b.vx)});
+  EPS.run(EP,(m,p)=>{m.position.set(p.x,14,p.y);m.rotation.y=-Math.atan2(p.vy,p.vx)});
+  GEMS.run(GM,(m,g)=>{m.position.set(g.x,g.big?11:8+Math.sin(TT/220+g.x)*2.5,g.y);m.rotation.set(1,TT/450+g.x,0)});
+  ACD.run(ACID,(m,a)=>{const s=a.r*1.25*clamp((a.until-T)/900,0,1)**.6*clamp((T-a.until+4000)/220+.15,0,1)*(1+.05*Math.sin(TT/170+a.x));m.scale.set(s,1,s);m.position.set(a.x,0,a.y)});
   RNG.run(RINGS,(m,r)=>{const p=(TT-r.t)/r.life,s=r.follow?r.max:r.max*(.3+.7*Math.min(1,p*2.2));m.position.x=r.x;m.position.z=r.y;m.scale.set(s,s,1);m.material.color.set(r.col);m.material.opacity=r.follow?.35*(1-p*.5):(1-p)*.9});
   fzList.length=0;wrList.length=0;
   for(const e of E){if(e.fuse||e.wind)fzList.push(e);if(e.charge)wrList.push(e)}
   FZR.run(fzList,(m,e)=>{const s=e.fuse?70:e.r+8;m.position.x=e.x;m.position.z=e.y;m.scale.set(s,s,1);m.material.color.set(e.fuse?0xfb923c:0xffffff);m.material.opacity=e.fuse?.5+.4*Math.sin(TT/60):.9});
-  WRN.run(wrList,(m,e)=>{const p=(T-e.ct)/1200,L=1600;m.position.x=e.x+Math.cos(e.aim)*L/2;m.position.z=e.y+Math.sin(e.aim)*L/2;m.rotation.z=e.aim;m.scale.set(L,2+p*7,1);m.material.opacity=.2+p*.55});
+  WRN.run(wrList,(m,e)=>{const p=(T-e.ct)/1200,L=1600;m.position.x=e.x+Math.cos(e.aim)*L/2;m.position.z=e.y+Math.sin(e.aim)*L/2;m.rotation.z=-e.aim;m.scale.set(L,2+p*7,1);m.material.opacity=.2+p*.55});
   BMS.run(BEAMS,(m,b)=>{const p=(TT-b.t)/b.life,L=1800;m.position.set(b.x+Math.cos(b.a)*L/2,14,b.y+Math.sin(b.a)*L/2);m.rotation.y=-b.a;
     m.userData.a.scale.set(L,16*(1-p*.6),16*(1-p*.6));m.userData.b.scale.set(L,6*(1-p*.6),6*(1-p*.6));m.userData.a.material.opacity=m.userData.b.material.opacity=1-p});
   // Partikel
@@ -1419,7 +1433,7 @@ resize();newRun();applyLang();AU.vol();
 if(Net.user())Net.sync(Net.user()).then(d=>onSession(d)).catch(()=>{});
 requestAnimationFrame(frame);
 setTimeout(()=>{$('intro').style.opacity=0;setTimeout(()=>$('intro').remove(),520);show('sStart');$('corner').classList.remove('hide')},1100);
-if(location.hash==='#debug')window.__dbg={Net,get CH(){return CH},get E(){return E},get P(){return P},get run(){return run},get mode(){return mode},addXp,spawnAt,startRun,startTut,D,mkBoss,spawnBoss,get paused(){return paused}};
+if(location.hash==='#debug')window.__dbg={Net,get CH(){return CH},get E(){return E},get P(){return P},get run(){return run},get mode(){return mode},addXp,spawnAt,startRun,startTut,D,mkBoss,spawnBoss,get paused(){return paused},get ACID(){return ACID},get GM(){return GM},get EP(){return EP},get T(){return T}};
 
 </script>
 </body>
