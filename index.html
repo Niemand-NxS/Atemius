@@ -499,7 +499,7 @@ const BOSSES=[
 /* Hindernisse (fester Seed => gleiche Arena bei jedem Start) */
 const OB=[];
 function genArena(){
-  OB.length=0;let s=1337;const r=()=>((s=(s*1664525+1013904223)>>>0)/4294967296),want=Math.max(4,Math.round(10*(HW*HH)/(620*370)));
+  OB.length=0;let s=1337;const r=()=>((s=(s*1664525+1013904223)>>>0)/4294967296),want=0;
   for(let n=0,tries=0;n<want&&tries<500;tries++){
     const x=(r()*2-1)*(HW-90),y=(r()*2-1)*(HH-90),crate=r()<.45,rad=crate?30+r()*12:22+r()*10;
     if(Math.hypot(x,y)<200||OB.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+rad+90))continue;
@@ -901,15 +901,16 @@ const Z=()=>720/viewH;
 const GL={none:'—',halo:'○',horns:'⩔',crown:'♛',visor:'▬',wings:'⋈',orbits:'⁘',skull:'☠',throne:'♚'};
 
 const GLR=new THREE.WebGLRenderer({canvas:cv,antialias:!isMobile,powerPreference:'high-performance'});
-GLR.outputEncoding=THREE.sRGBEncoding;GLR.toneMapping=THREE.ACESFilmicToneMapping;GLR.toneMappingExposure=1.1;
+GLR.outputEncoding=THREE.sRGBEncoding;GLR.toneMapping=THREE.ACESFilmicToneMapping;GLR.toneMappingExposure=1.05;
 GLR.shadowMap.enabled=true;GLR.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x03030a);
 const camera=new THREE.PerspectiveCamera(FOV,1,10,5000);camera.rotation.set(-Math.PI/2,0,0); // Blick senkrecht nach unten
-scene.add(new THREE.HemisphereLight(0xa9bcff,0x20243a,1.15));
-const sun=new THREE.DirectionalLight(0xffffff,.95);sun.castShadow=true;
+scene.add(new THREE.HemisphereLight(0x6f82c8,0x0a0c1c,.16));
+const sun=new THREE.DirectionalLight(0x9db4ff,.22);sun.castShadow=true;
 sun.shadow.mapSize.set(isMobile?1024:2048,isMobile?1024:2048);
 Object.assign(sun.shadow.camera,{left:-820,right:820,top:820,bottom:-820,near:10,far:3000});sun.shadow.bias=-.0005;sun.shadow.radius=2.5;
 scene.add(sun,sun.target);
+const pLight=new THREE.PointLight(0x00f0ff,1.6,320,1.6);scene.add(pLight);
 
 /* ---- Farbhelfer ---- */
 function shade(col,f){
@@ -961,9 +962,9 @@ const SKINK={default:'panels',amber:'stripes',crimson:'hazard',emerald:'hex',voi
 /* ---- Welt: Boden, Randlinien, Hindernisse (passt sich dem Bildschirm an) ---- */
 const BOXG=new THREE.BoxGeometry(1,1,1),SPH=new THREE.SphereGeometry(1,40,28),Q0=new THREE.Euler(0,0,Math.PI/2);
 const GT=(()=>{const cn=document.createElement('canvas');cn.width=cn.height=256;const g=cn.getContext('2d'),r=rng(21);
-  g.fillStyle='#10152e';g.fillRect(0,0,256,256);
+  g.fillStyle='#04061a';g.fillRect(0,0,256,256);
   for(let i=0;i<260;i++){g.fillStyle='rgba(255,255,255,'+(.015+r()*.03)+')';g.fillRect(r()*256,r()*256,2,2)}
-  g.strokeStyle='rgba(0,240,255,.22)';g.lineWidth=2;g.strokeRect(1,1,254,254);
+  g.strokeStyle='rgba(0,240,255,.10)';g.lineWidth=2;g.strokeRect(1,1,254,254);
   const gt=new THREE.CanvasTexture(cn);gt.encoding=THREE.sRGBEncoding;gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.anisotropy=8;return gt})();
 const GMAT=new THREE.MeshStandardMaterial({map:GT,roughness:.85,metalness:.05}),WMAT=new THREE.MeshStandardMaterial({color:0x1a2150,roughness:.5,metalness:.3,emissive:0x00c8e0,emissiveIntensity:.8});
 let worldG=null;
@@ -1015,11 +1016,16 @@ function roll(body,o,r){ // Kugel rollt in Bewegungsrichtung
   const dx=o.x-o.px,dy=o.y-o.py,d=Math.hypot(dx,dy);o.px=o.x;o.py=o.y;
   if(d>.01&&d<80){_ax.set(dy,0,-dx).normalize();_q.setFromAxisAngle(_ax,d/r);body.quaternion.premultiply(_q)}
 }
+const HALO_T=(()=>{const cn=document.createElement('canvas');cn.width=cn.height=128;const g=cn.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(cn)})(),HALO_M={};
+function mkHalo(col,r){const k=new THREE.Color(col),h=k.getHexString();
+  const m=HALO_M[h]||(HALO_M[h]=new THREE.SpriteMaterial({map:HALO_T,color:k,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
+  const s=new THREE.Sprite(m);s.scale.setScalar(r*5.2);return s}
 function mkBall(kind,col,r){
   const g=new THREE.Group(),eg=new THREE.Group();
-  const m=new THREE.MeshStandardMaterial({map:tex(kind,col),roughness:.34,metalness:.22});
+  const mp=tex(kind,col),m=new THREE.MeshStandardMaterial({map:mp,roughness:.34,metalness:.22,emissive:0xffffff,emissiveMap:mp,emissiveIntensity:.7});
   const body=new THREE.Mesh(SPH,m);body.scale.setScalar(r);body.quaternion.setFromEuler(Q0);body.castShadow=body.receiveShadow=true;
-  eg.add(mkEye(r));g.add(body,eg);g.userData={body,eg,mat:m,r};return g;
+  eg.add(mkEye(r));g.add(body,eg,mkHalo(col,r));g.userData={body,eg,mat:m,r};return g;
 }
 
 /* ---- Gegner ---- */
@@ -1037,7 +1043,7 @@ function updEnemy(m,e){
   m.position.set(e.x,r+((e.dash||boss)?0:Math.abs(Math.sin(TT/140+e.ph))*2.5),e.y);
   roll(u.body,e,r);u.eg.rotation.y=-e.face;
   const fl=TT-e.hf<70||(e.fuse&&((TT/90|0)&1))||(e.charge&&((TT/80|0)&1));
-  u.mat.emissive.setHex(fl?0xffffff:0);u.mat.emissiveIntensity=fl?.9:0;
+  u.mat.emissiveIntensity=fl?1.8:.7;
   if(u.bubble)u.bubble.visible=e.shield>0;
   if(u.spikes)u.spikes.rotation.y=TT/2500;
 }
@@ -1077,7 +1083,7 @@ function updPlayer(){
   playerG.visible=mode!=='menu';ringM.visible=playerG.visible&&u.fx==='ring';
   playerG.position.set(P.x,P.r,P.y);roll(u.body,P,P.r);u.eg.rotation.y=-P.face;
   if(u.rainbow)u.mat.color.set(hueHex(TT));
-  u.mat.emissive.setHex(hit?0xffffff:u.fx==='pulse'?0x10b981:0);u.mat.emissiveIntensity=hit?.9:u.fx==='pulse'?.12+.14*Math.sin(TT/250):0;
+  u.mat.emissiveIntensity=hit?1.8:u.fx==='pulse'?.8+.25*Math.sin(TT/250):.7;
   if(cannonBar)cannonBar.position.x=-clamp(1-(TT-(P.shotTT||-999))/110,0,1)*P.r*.28;
   if(orbitG)orbitG.rotation.y=-TT/500;
   if(wingL){const f=Math.sin(TT/150)*.22;wingL.rotation.x=.25+f;wingR.rotation.x=-.25-f}
@@ -1106,7 +1112,7 @@ function mkBolt(head,tail){
 const BUL=new Sync(()=>{const m=mkBolt(0xa8f0ff,0x2bbcff);m.scale.setScalar(4);return m},null,m=>BUL.free.push(m));
 const EPS=new Sync(()=>mkBolt(0xff9a3c,0xff5a12),(m,o)=>m.scale.setScalar(o.r+1),m=>EPS.free.push(m));
 /* XP-Kristalle */
-const OCT=new THREE.OctahedronGeometry(1,0),GMAT_S=new THREE.MeshStandardMaterial({color:0x06b6d4,emissive:0x0369a1,emissiveIntensity:.5,roughness:.35,metalness:.35,flatShading:true}),GMAT_B=new THREE.MeshStandardMaterial({color:0xe11d48,emissive:0x9f1239,emissiveIntensity:.5,roughness:.35,metalness:.35,flatShading:true});
+const OCT=new THREE.OctahedronGeometry(1,0),GMAT_S=new THREE.MeshStandardMaterial({color:0x06b6d4,emissive:0x06b6d4,emissiveIntensity:.9,roughness:.35,metalness:.35,flatShading:true}),GMAT_B=new THREE.MeshStandardMaterial({color:0xe11d48,emissive:0xe11d48,emissiveIntensity:.9,roughness:.35,metalness:.35,flatShading:true});
 const GEMS=new Sync(o=>{const m=new THREE.Mesh(OCT,o.big?GMAT_B:GMAT_S);const s=o.big?11:7.5;m.scale.set(s*.72,s*1.25,s*.72);m.castShadow=true;return m},null,null);
 /* Säure: flüssige, glänzende Lache mit Glanzlicht */
 const BLOB=[0,1,2].map(k=>{const g=new THREE.CircleGeometry(1,32),p=g.attributes.position;
@@ -1146,7 +1152,7 @@ function render(){
   frameId++;
   const ch=viewH/(2*TANH),sx=shake?rnd(-shake,shake)*.8:0,sz=shake?rnd(-shake,shake)*.8:0;
   const tl=location.hash==='#debug'&&window.__tilt||0;camera.rotation.x=-Math.PI/2+tl;camera.position.set(cam.x+sx,ch*Math.cos(tl),cam.y+sz+ch*Math.sin(tl));camera.updateMatrixWorld();
-  sun.position.set(cam.x-260,1400,cam.y+170);sun.target.position.set(cam.x,0,cam.y);sun.target.updateMatrixWorld();
+  if(P)pLight.position.set(P.x,70,P.y);sun.position.set(cam.x-260,1400,cam.y+170);sun.target.position.set(cam.x,0,cam.y);sun.target.updateMatrixWorld();
   if(!playerG)buildPlayer();
   updPlayer();
   ENS.run(E,updEnemy);
