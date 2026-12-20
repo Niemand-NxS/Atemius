@@ -545,6 +545,7 @@ function doShake(n){shake=Math.max(shake,n)}
 /* ============ SPIELER ============ */
 function hurt(n){
   if(CH&&CH.invul)return;
+  if(window.__nxsGod)return;
   if(P.sh.on){if(Math.random()<.1)txt(P.x,P.y,t('block'),'#8fc2d1');return}
   P.hp-=n;P.hit=TT;run.lastHit=T;
   if(n>=2){AU.sfx('hurt');doShake(Math.min(14,n*.6+3));txt(P.x,P.y,'-'+Math.round(n),'#e0623a')}
@@ -1533,6 +1534,16 @@ requestAnimationFrame(frame);
 setTimeout(()=>{$('intro').style.opacity=0;setTimeout(()=>$('intro').remove(),520);show('sStart');$('corner').classList.remove('hide')},1100);
 if(location.hash==='#debug')window.__dbg={Net,get CH(){return CH},get E(){return E},get P(){return P},get run(){return run},get mode(){return mode},addXp,spawnAt,startRun,startTut,D,mkBoss,spawnBoss,get paused(){return paused},get ACID(){return ACID},get GM(){return GM},get EP(){return EP},get T(){return T},mkEnemy,get B(){return B},chosen,get BEAMS(){return BEAMS},setPause(v){paused=v},resize};
 
+/* Admin-Cheats über das HUB-Panel */
+try{ if(window.NXS_NET && NXS_NET.addCheat){
+  var _ok=function(){ return mode==='run'||mode==='tut'; };
+  NXS_NET.addCheat({name:'Unverwundbar', type:'toggle', run:function(v){ window.__nxsGod=!!v; }});
+  NXS_NET.addCheat({name:'Heilen', type:'button', when:_ok, run:function(){ P.hp=P.max; }});
+  NXS_NET.addCheat({name:'+1 Stufe', type:'button', when:function(){ return mode==='run'&&!paused; }, run:function(){ addXp(run.need-run.xp); }});
+  NXS_NET.addCheat({name:'+500 Münzen', type:'button', when:_ok, run:function(){ run.coins=(run.coins||0)+500; }});
+  NXS_NET.addCheat({name:'Alle Gegner besiegen', type:'button', when:_ok, run:function(){ E.forEach(function(e){ e.hp=0; }); }});
+  NXS_NET.addCheat({name:'Schild sofort bereit', type:'button', when:_ok, run:function(){ P.sh.last=-P.sh.cd; }});
+}}catch(e){ console.warn('NXS cheats', e); }
 </script>
 <script>
 (function(){var K='AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM',B='https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents/';
